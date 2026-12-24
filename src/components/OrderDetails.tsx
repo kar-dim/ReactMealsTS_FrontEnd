@@ -1,119 +1,88 @@
 import OrderDetailsStyle from '../styles/OrderDetails.module.scss';
-import { toastShow } from '../other/ToastUtils';
-import { Fragment, useEffect, useState } from 'react';
-import { useAuth0 } from '@auth0/auth0-react';
-import { ApiRoutes } from '../other/PublicSettings';
-import { IDishWithCounter } from '../interfaces/DishInterfaces';
+import { Fragment, useCallback, useEffect, useState } from 'react';
+import { showError } from '../api/errors';
+import { useApi } from '../api/useApi';
+import { LoadStatus } from '../hooks/useList';
+import { IOrder } from '../interfaces/OrderInterfaces';
 import NoOrdersPic from '../media/sad_food.jpg';
+import { formatPrice } from '../other/formatPrice';
 import { Tooltip } from 'react-tooltip';
-import { get } from '../other/utils';
 
-interface IOrderDetailsProps {
-    closeModal(): void;
-}
+// Your orders, the newest ones first. We load a few at a time
+const OrderDetails = () => {
+    const api = useApi();
+    const [orders, setOrders] = useState<IOrder[]>([]);
+    const [nextPage, setNextPage] = useState<number | null>(1); // null when there's nothing more to load
+    const [status, setStatus] = useState<LoadStatus>('loading');
 
-interface IOrder {
-    id: number;
-    dishes: Array<IDishWithCounter>;
-    totalCost: number;
-}
+    const loadPage = useCallback(async (page: number) => {
+        setStatus('loading');
+        try {
+            const result = await api.getUserOrders(page);
+            // A new order can push an old one to the next page. Skip the ones we already have
+            setOrders(current => page === 1
+                ? result.orders
+                : [...current, ...result.orders.filter(order => !current.some(({ id }) => id === order.id))]);
+            setNextPage(result.hasMore ? page + 1 : null);
+            setStatus('ready');
+        } catch (error) {
+            setStatus('error');
+            showError(error, 'Could not fetch orders');
+        }
+    }, [api]);
 
-interface IOrders {
-    orders: Array<IOrder>;
-}
+    useEffect(() => { void loadPage(1); }, [loadPage]);
 
-const OrderDetails = ({ closeModal }: IOrderDetailsProps) => {
-    const { getAccessTokenSilently } = useAuth0();
-    const [isFetchingOrders, setIsFetchingOrders] = useState<boolean>(true);
-    const [userOrders, setUserOrders] = useState<IOrders | null>(null);
-
-    useEffect(() => {
-        let active = true;
-
-        const getOrders = async () => {
-            try {
-                const token = await getAccessTokenSilently();
-                const ordersRet = await get<IOrders | null>(
-                    ApiRoutes.GetUserOrders,
-                    token
-                );
-                if (active) {
-                    setUserOrders(ordersRet);
-                }
-            } catch (error) {
-                if (!active) return;
-                console.error(error);
-                setUserOrders(null);
-                toastShow('Could not fetch Orders', 'E');
-                closeModal();
-            } finally {
-                if (active) {
-                    setIsFetchingOrders(false);
-                }
-            }
-        };
-
-        void getOrders();
-
-        return () => {
-            active = false;
-        };
-    }, [getAccessTokenSilently, closeModal]);
-
-    if (isFetchingOrders)
+    if (orders.length === 0 && status === 'loading')
         return <div>Loading...</div>;
 
-    //fetched, but 0 orders
-    if (userOrders === null || userOrders.orders.length === 0) {
+    // fetched, but 0 orders
+    if (orders.length === 0 && status === 'ready')
         return (
             <div id={OrderDetailsStyle.no_orders}>
                 <h1>You have no orders yet.</h1>
-                <img loading="lazy" src={NoOrdersPic} alt="No orders found" />
+                <img src={NoOrdersPic} alt="No orders found" />
             </div>
         );
-    }
 
-    //fetched orders
     return (
         <div id={OrderDetailsStyle.main_div}>
             <Tooltip id="food-name-tooltip" />
             <ul className={OrderDetailsStyle.order_details_ul}>
-                {
-                    userOrders.orders.map((order: IOrder) => (
-                        <Fragment key={order.id}>
-                            <li>
-                                <div className={OrderDetailsStyle.order_container_details}>
-                                    <h2 id={OrderDetailsStyle.order_id}>Order ID #{order.id}</h2>
-                                    <div className={OrderDetailsStyle.order_details}>
-                                        <div className={OrderDetailsStyle.order_food_details}>
-                                            {
-                                                order.dishes.map((dish: IDishWithCounter) => (
-                                                    <Fragment key={dish.dishId}>
-                                                        <div id={OrderDetailsStyle.order_food_detail}>
-                                                            <span data-tooltip-id="food-name-tooltip" data-tooltip-content={dish.dish_description}>{dish.dish_name}</span>
-                                                            <div>
-                                                                <span id={OrderDetailsStyle.food_value}>$ {dish.price.toFixed(2)}</span>
-                                                                <div className={OrderDetailsStyle.food_counter_box}>
-                                                                    <span>x {dish.dish_counter}</span>
-                                                                </div>
-                                                            </div>
-                                                        </div>
-                                                        <br />
-                                                    </Fragment>
-                                                ))
-                                            }
+                {orders.map(order => (
+                    <li key={order.id}>
+                        <h2 className={OrderDetailsStyle.order_id}>Order ID #{order.id}</h2>
+                        <div className={OrderDetailsStyle.order_details}>
+                            <div className={OrderDetailsStyle.order_food_details}>
+                                {order.dishes.map(dish => (
+                                    <Fragment key={dish.dishId}>
+                                        <div className={OrderDetailsStyle.order_food_detail}>
+                                            <span data-tooltip-id="food-name-tooltip" data-tooltip-content={dish.dish_description}>{dish.dish_name}</span>
+                                            <div>
+                                                <span className={OrderDetailsStyle.food_value}>{formatPrice(dish.price)}</span>
+                                                <div className={OrderDetailsStyle.food_counter_box}>
+                                                    <span>x {dish.dish_counter}</span>
+                                                </div>
+                                            </div>
                                         </div>
-                                        <div className={OrderDetailsStyle.order_food_details_total}>
-                                            <span id={OrderDetailsStyle.order_food_details_total_span}>Total: $ {order.totalCost.toFixed(2)}</span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </li>
-                            <hr />
-                        </Fragment>
-                    ))
-                }
+                                        <br />
+                                    </Fragment>
+                                ))}
+                            </div>
+                            <div className={OrderDetailsStyle.order_food_details_total}>
+                                <span>Total: {formatPrice(order.totalCost)}</span>
+                            </div>
+                        </div>
+                        <hr />
+                    </li>
+                ))}
             </ul>
+            {status === 'error' && <p>Could not load your orders.</p>}
+            {nextPage !== null && (
+                <button className={OrderDetailsStyle.more_button} disabled={status === 'loading'} onClick={() => void loadPage(nextPage)}>
+                    {status === 'error' ? 'Try again' : 'Show older orders'}
+                </button>
+            )}
         </div>
     );
 };

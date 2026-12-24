@@ -12,9 +12,13 @@
   padding: 25px;
 }
 
-/* extension of main_content, used when the dishes could not be loaded */
+/* added to main_content when we can't load the dishes */
 .main_content_error {
   align-items: center;
+}
+
+button.retry_button {
+  @include custom-button-global();
 }
 
 div#main_content_initial {

@@ -14,13 +14,19 @@ This version extends the original project with additional functionality:
     - Regular users can place orders.
     - Users with the `"admin:admin"` permission can also edit the menu and manage users via backend services.
 
-- **Deployment**  
-  - Configured for **Vercel** deployment.
-  - To build for production:
+- **Runs on your own computer**  
+  This is a showcase project. It isn't hosted anywhere.
+  - `npm run dev` starts it on `http://localhost:3000`.
+  - `npm run build` makes a production build. It stops if one of the `VITE_*` variables below is missing.
 
-    ```bash
-    npm run build
-    ```
+- **Safe orders**  
+  Every order has its own `Idempotency-Key`. If something goes wrong you can try again, and the backend won't save it twice. You need the latest backend for this.
+
+- **Content Security Policy**  
+  The app can only talk to your backend and to Auth0. The addresses come from the `VITE_*` variables, and the rules are in `vite.config.ts`.
+
+- **Tests**  
+  `npm test` runs the tests. They need no backend and no Auth0 account. GitHub runs them too on every push to `master` and on every pull request, together with lint, build and `npm audit`.
 
 ## Environment Setup
 

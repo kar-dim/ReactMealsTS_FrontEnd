@@ -1,49 +1,60 @@
 import '../styles/Modal.scss';
-import { useEffect, useRef, ReactNode } from 'react';
+import { useEffect, useRef, MouseEvent, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
-interface IModal {
-    showModal: boolean;
+interface IModalProps {
+    title: string; // for screen readers
     closeModal(): void;
     desiredWidth?: string;
     children: ReactNode;
 }
 
-const Modal = ({ showModal, closeModal, desiredWidth, children }: IModal) => {
-    const modalRef = useRef<HTMLDivElement>(null);
+// You can close it with Escape, the X button or a click outside
+const Modal = ({ title, closeModal, desiredWidth, children }: IModalProps) => {
+    const contentRef = useRef<HTMLDivElement>(null);
+
+    // Keep the keyboard inside the modal. "inert" turns off the page behind it.
+    // A <dialog> can do this too, but it hides our toasts
+    useEffect(() => {
+        const page = document.getElementById('root');
+        const previousFocus = document.activeElement;
+        if (page)
+            page.inert = true;
+        contentRef.current?.focus();
+        return () => {
+            if (page)
+                page.inert = false;
+            if (previousFocus instanceof HTMLElement)
+                previousFocus.focus();
+        };
+    }, []);
 
     useEffect(() => {
-        if (!showModal) return;
-
-        const handleClickOutside = (event: MouseEvent) => {
-            if (modalRef.current && !modalRef.current.contains(event.target as Node)) {
-                closeModal();
-            }
-        };
-
         const handleKeyDown = (event: KeyboardEvent) => {
-            if (event.key === 'Escape') {
+            if (event.key === 'Escape')
                 closeModal();
-            }
         };
-
-        document.addEventListener('mousedown', handleClickOutside);
         document.addEventListener('keydown', handleKeyDown);
+        return () => document.removeEventListener('keydown', handleKeyDown);
+    }, [closeModal]);
 
-        return () => {
-            document.removeEventListener('mousedown', handleClickOutside);
-            document.removeEventListener('keydown', handleKeyDown);
-        };
-    }, [showModal, closeModal]);
-
-    if (!showModal) return null;
+    const handleClickOutside = (event: MouseEvent) => {
+        if (event.target !== event.currentTarget)
+            return;
+        event.preventDefault(); // stops the browser from stealing the focus we just gave back
+        closeModal();
+    };
 
     return createPortal(
-        <div className="cart_modal cart_show_modal" role="dialog" aria-modal="true">
+        <div className="cart_modal" onMouseDown={handleClickOutside}>
             <div
                 className="cart_modal_content"
-                ref={modalRef}
-                style={{ ...(desiredWidth && { width: desiredWidth }) }}
+                ref={contentRef}
+                style={{ width: desiredWidth }}
+                role="dialog"
+                aria-modal="true"
+                aria-label={title}
+                tabIndex={-1}
             >
                 <button
                     type="button"

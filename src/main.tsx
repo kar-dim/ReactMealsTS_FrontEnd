@@ -1,24 +1,17 @@
 import ReactDOM from 'react-dom/client';
+import '@fontsource-variable/exo-2/index.css';
 import './index.scss';
 import App from './App';
 import { BrowserRouter } from 'react-router-dom';
-import { Auth0Provider } from '@auth0/auth0-react';
-import { Settings } from "./other/PublicSettings.ts"
+import AuthProvider from './contexts/AuthProvider';
+import ErrorBoundary from './components/ErrorBoundary';
 
 ReactDOM.createRoot(document.getElementById("root") as Element).render(
-  <BrowserRouter>
-    <Auth0Provider
-      domain={Settings.auth0_domain}
-      clientId={Settings.auth0_clientId}
-      useRefreshTokens={true}
-      useRefreshTokensFallback={true}
-      cacheLocation="memory"
-      authorizationParams={{
-        redirect_uri: `${Settings.frontend_url}/`,
-        audience: Settings.auth0_audience
-      }}
-    >
-      <App />
-    </Auth0Provider>
-  </BrowserRouter>
+  <ErrorBoundary>
+    <BrowserRouter>
+      <AuthProvider>
+        <App />
+      </AuthProvider>
+    </BrowserRouter>
+  </ErrorBoundary>
 );

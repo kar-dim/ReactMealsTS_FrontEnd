@@ -22,7 +22,7 @@ div.dish_left_text {
     @include flex-column-justify-center();
 }
 
-img#dish_left_img {
+img.dish_left_img {
     border-radius: 20px;
     @include size(150px, 170px);
 }
@@ -36,7 +36,7 @@ div.dish_left>span {
     display: inline-block;
 }
 
-span#dish_text_price {
+span.dish_text_price {
     margin-top: 1px;
     color: $color-orange;
     font-weight: bold;
@@ -65,17 +65,17 @@ button.add_button {
     }
 }
 
-span#dish_description {
+span.dish_description {
     display: inline;
     font-style: italic;
 }
 
 @media screen and (max-width: 960px) {
-    img#dish_left_img {
+    img.dish_left_img {
         @include size(90px, 110px);
     }
 
-    span#dish_description {
+    span.dish_description {
         display: inline;
     }
 }
@@ -85,21 +85,21 @@ span#dish_description {
         font-size: $font-base;
     }
 
-    span#dish_text_price {
+    span.dish_text_price {
         font-size: $font-base;
     }
 
-    span#dish_name {
+    span.dish_name {
         font-size: $font-base;
     }
 
-    span#dish_description {
+    span.dish_description {
         display: none;
     }
 }
 
 @media screen and (max-width: 550px) {
-    img#dish_left_img {
+    img.dish_left_img {
         @include size(70px, 85px);
     }
 
@@ -107,15 +107,15 @@ span#dish_description {
         font-size: $font-md;
     }
 
-    span#dish_text_price {
+    span.dish_text_price {
         font-size: $font-md;
     }
 
-    span#dish_name {
+    span.dish_name {
         font-size: $font-md;
     }
 
-    span#dish_description {
+    span.dish_description {
         display: none;
     }
 }

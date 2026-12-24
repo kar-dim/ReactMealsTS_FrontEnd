@@ -6,8 +6,7 @@ interface CartButtonInterface {
    cartButtonClick(): void;
 }
 
-//Button that will show the modal (call cartButtonClick passed to it)
-//and shows the current number of cart items
+// Opens the cart and shows how many items are in it
 const CartButton = ({ cartItemsCounter, cartButtonClick }: CartButtonInterface) => {
    return (
       <button

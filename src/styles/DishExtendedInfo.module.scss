@@ -10,7 +10,7 @@ div#header {
     margin-bottom: 30px;
 }
 
-img#food_pic {
+img.food_pic {
     border-radius: 20px;
     @include size(270px, 340px);
 }
@@ -21,12 +21,12 @@ div#name_and_short_description {
 }
 
 div#name_and_short_description>h1,
-h2 {
+div#name_and_short_description>h2 {
     text-align: center;
 }
 
 @media screen and (max-width: 960px) {
-    img#food_pic {
+    img.food_pic {
         @include size(240px, 300px);
     }
 }
@@ -44,7 +44,7 @@ h2 {
         font-size: $font-xl;
     }
 
-    img#food_pic {
+    img.food_pic {
         @include size(210px, 270px);
     }
 }
@@ -58,7 +58,7 @@ h2 {
         font-size: 17px;
     }
 
-    img#food_pic {
+    img.food_pic {
         @include size(120px, 170px);
     }
 }
@@ -72,7 +72,7 @@ h2 {
         font-size: $font-md;
     }
 
-    img#food_pic {
+    img.food_pic {
         @include size(120px, 170px);
     }
 }

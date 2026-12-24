@@ -5,33 +5,6 @@ $input-mid2-width: 256px;
 $input-small-width: 208px;
 $input-small2-width: 160px;
 
-.custom_button_container {
-    display: flex;
-    gap: 5px;
-}
-
-.custom_button {
-    @include custom-button-global();
-
-    &:disabled {
-        background-image: linear-gradient(45deg, #ffc4c4 0%, #ffcd95 51%, #ffb0a0 100%);
-    }
-}
-
-input {
-    font-size: $font-base;
-}
-
-input[type=text],
-input[type=number],
-textarea {
-    border-radius: 5px;
-}
-
-textarea {
-    resize: none;
-}
-
 div#main {
     @include flex-justify-center();
     width: 100%;
@@ -48,204 +21,205 @@ div#main_content {
     font-size: $font-base;
 }
 
-form#add_dish_form {
-    @include flex-column();
-    margin-top: 25px;
+//
+// BUTTONS
+//
+
+.custom_button_container {
+    display: flex;
+    gap: 5px;
 }
 
-div#add_dish_1 {
-    @include flex-between();
-}
+.custom_button {
+    @include custom-button-global();
 
-input#adminmenu_dish_name {
-    width: 300px;
-}
-
-input#adminmenu_dish_description {
-    width: 500px;
-}
-
-input#adminmenu_dish_price {
-    width: 70px;
-}
-
-div#add_dish_2 {
-    @include flex-align-center();
-    margin-top: 25px;
-}
-
-div#add_dish_2 textarea {
-    font-size: $font-md;
-    margin-left: 15px;
-}
-
-div#add_dish_3 {
-    margin-top: 25px;
-}
-
-label#adminmenu_imageFile_label {
-    margin-right: 15px;
-}
-
-div#add_dish_4 {
-    @include flex-center();
-    margin-top: 25px;
-}
-
-div#deletedish_confirm_dialog {
-    @include flex-column-center();
-}
-
-div.main_edit_main {
-    @include flex-column();
-
-    ul {
-        padding-left: 5px;
-        list-style: none;
+    &:disabled {
+        background-image: linear-gradient(45deg, #ffc4c4 0%, #ffcd95 51%, #ffb0a0 100%);
     }
 }
 
-div.main_edit_error {
-    @include flex-column-align-center();
+.confirm_dialog {
+    @include flex-column-center();
+    text-align: center;
 }
 
-div.main_edit_error>img {
-    @include size(400px);
-}
-
-li.main_editdishes_li {
-    @include flex-between-center();
-    margin-bottom: 15px;
-}
-
-li.main_editusers_li {
-    @include flex-between-center();
-    margin-bottom: 15px;
-}
-
-img#main_editdishes_img {
-    @include size(100px, 120px);
-    border-radius: 8px;
-}
-
-div#main_editdishes_text {
-    width: 80%;
-}
-
-span#main_editdishes_text_name {
-    margin-left: 10px;
-    display: inline-block;
-    width: 30%;
-}
-
-span#main_editdishes_text_price {
-    display: inline-block;
-    width: 10%;
-}
-
-span#main_editdishes_text_description {
-    display: inline-block;
-}
-
-div#main_editusers_text {
-    @include flex-between-center();
-    flex-wrap: wrap;
-    width: 90%;
-}
-
-%inline-block-22 {
-    display: inline-block;
-    width: 22%;
-}
-
-span#main_editusers_text_email {
-    @extend %inline-block-22;
-}
-
-span#main_editusers_text_name {
-    @extend %inline-block-22;
-}
-
-span#main_editusers_text_lastname {
-    @extend %inline-block-22;
-}
-
-span#main_editusers_text_address {
-    @extend %inline-block-22;
-}
-
-button#main_edit_edit_btn,
-button#main_edit_delete_btn {
+// The edit and delete icons in the lists
+.edit_btn,
+.delete_btn {
     border: none;
-    outline: none;
     box-shadow: none;
     border-radius: 5px;
     background-color: $color-white;
     padding: 0;
     cursor: pointer;
-    filter: brightness(1);
 
     &:disabled {
         filter: saturate(0);
     }
+
+    >img {
+        @include size(38px, 36px);
+        transition: 0.1s ease;
+    }
+
+    &:hover>img {
+        pointer-events: none;
+        filter: brightness(1.15);
+    }
+
+    &:active>img {
+        filter: brightness(0.85);
+    }
 }
 
-button#main_edit_delete_btn {
+.delete_btn {
     margin-left: 5px;
+
+    >img {
+        width: 30px;
+    }
 }
 
-button#main_edit_edit_btn:hover>img,
-button#main_edit_delete_btn:hover>img {
-    pointer-events: none;
-    filter: brightness(1.15);
+//
+// FORMS
+//
+
+.admin_form {
+    input {
+        font-size: $font-base;
+    }
+
+    input:not([type=file]),
+    textarea {
+        border-radius: 5px;
+    }
+
+    textarea {
+        resize: none;
+    }
 }
 
-button#main_edit_edit_btn:active>img,
-button#main_edit_delete_btn:active>img {
-    filter: brightness(0.85);
+.dish_form {
+    @include flex-column();
+    margin-top: 25px;
 }
 
-img#main_edit_edit_btn_img,
-img#main_edit_delete_btn_img {
-    filter: brightness(1);
-    transition: 0.1s ease;
+.dish_form_top {
+    @include flex-between();
 }
 
-img#main_edit_edit_btn_img {
-    @include size(38px, 36px);
+.dish_name_input {
+    width: 300px;
 }
 
-img#main_edit_delete_btn_img {
-    @include size(38px, 30px);
+.dish_description_input {
+    width: 500px;
 }
 
-form#edit_user_form {
+.dish_price_input {
+    width: 70px;
+}
+
+.dish_form_info {
+    @include flex-align-center();
+    margin-top: 25px;
+
+    >textarea {
+        font-size: $font-md;
+        margin-left: 15px;
+    }
+}
+
+.dish_form_image {
+    margin-top: 25px;
+
+    >label {
+        margin-right: 15px;
+    }
+}
+
+.dish_form_submit {
+    @include flex-center();
+    margin-top: 25px;
+}
+
+.edit_user_form {
     @include flex-column-align-center();
     margin: 20px 5px;
 }
 
-div#edit_user_form1,
-div#edit_user_form2,
-div#edit_user_form3,
-div#edit_user_form4 {
-    margin-bottom: 15px;
+.edit_user_field {
     @include flex-column();
+    margin-bottom: 15px;
     width: 70%;
+
+    >input {
+        font-size: $font-sm;
+    }
 }
 
-div#edit_user_form5 {
-    align-self: center;
+//
+// LISTS
+//
+
+.main_edit_error {
+    @include flex-column-align-center();
+
+    >img {
+        @include size(400px);
+    }
 }
 
-input[type=text]#edit_user_email,
-input[type=text]#edit_user_name,
-input[type=text]#edit_user_lastname,
-input[type=text]#edit_user_address {
-    font-size: $font-sm;
+.admin_list {
+    margin: 0;
+    padding: 1em 0 1em 5px;
+    list-style: none;
+
+    >li {
+        @include flex-between-center();
+        margin-bottom: 15px;
+    }
 }
+
+.dish_img {
+    @include size(100px, 120px);
+    border-radius: 8px;
+}
+
+.dish_text {
+    width: 80%;
+
+    >span {
+        display: inline-block;
+    }
+}
+
+.dish_text>.dish_text_name {
+    margin-left: 10px;
+    width: 30%;
+}
+
+.dish_text>.dish_text_price {
+    width: 10%;
+}
+
+.user_text {
+    @include flex-between-center();
+    flex-wrap: wrap;
+    width: 90%;
+
+    >span {
+        display: inline-block;
+        width: 22%;
+    }
+}
+
+//
+// SMALLER SCREENS
+//
 
 @media screen and (max-width: 1420px) {
-    input {
+    .admin_form input {
         font-size: $font-sm;
     }
 
@@ -255,11 +229,11 @@ input[type=text]#edit_user_address {
 }
 
 @media screen and (max-width: 1128px) {
-    input#adminmenu_dish_name {
+    .dish_name_input {
         width: $input-mid2-width;
     }
 
-    input#adminmenu_dish_description {
+    .dish_description_input {
         width: $input-mid-width;
     }
 
@@ -267,7 +241,7 @@ input[type=text]#edit_user_address {
         width: 95%;
     }
 
-    div#add_dish_2 {
+    .dish_form_info {
         flex-direction: column;
 
         >textarea {
@@ -277,35 +251,35 @@ input[type=text]#edit_user_address {
 }
 
 @media screen and (max-width: 1050px) {
-    div#main_editdishes_text {
+    .dish_text {
         width: 70%;
     }
 
-    img#main_editdishes_img {
+    .dish_img {
         @include size(60px, 80px);
     }
 }
 
 @media screen and (max-width: 962px) {
-    div#add_dish_2>textarea {
+    .dish_form_info>textarea {
         height: 320px;
     }
 
-    span#main_editdishes_text_name {
+    .dish_text>.dish_text_name {
         width: 50%;
     }
 
-    span#main_editdishes_text_price {
+    .dish_text>.dish_text_price {
         width: 20%;
     }
 
-    span#main_editdishes_text_description {
+    .dish_text>.dish_text_description {
         display: none;
     }
 }
 
 @media screen and (max-width: 812px) {
-    div#main_editusers_text {
+    .user_text {
         display: block;
         text-align: start;
         width: 50%;
@@ -317,7 +291,7 @@ input[type=text]#edit_user_address {
 }
 
 @media screen and (max-width: 726px) {
-    div#add_dish_1 {
+    .dish_form_top {
         flex-direction: column;
 
         >div {
@@ -325,80 +299,69 @@ input[type=text]#edit_user_address {
         }
     }
 
-    input#adminmenu_dish_name {
+    .dish_name_input {
         width: $input-mid-width;
     }
 
-    div#add_dish_2>textarea {
+    .dish_form_info>textarea {
         height: 400px;
     }
 }
 
 @media screen and (max-width: 594px) {
-    div#main_editdishes_text {
+    .dish_text {
         width: 60%;
     }
 
-    span#main_editdishes_text_name {
+    .dish_text>.dish_text_name {
         width: 100%;
     }
 
-    span#main_editdishes_text_price {
-        width: 0%;
+    .dish_text>.dish_text_price {
         display: none;
     }
 }
 
 @media screen and (max-width: 484px) {
-    input#adminmenu_dish_name {
+    .dish_name_input,
+    .dish_description_input {
         width: $input-small-width;
     }
 
-    input#adminmenu_dish_description {
-        width: $input-small-width;
-    }
-
-    div.main_editdishes_error>img {
+    .main_edit_error>img {
         @include size(300px);
     }
 
-    div.main_editdishes_error>h1 {
+    .main_edit_error>h1 {
         font-size: $font-lg;
     }
 
-    div#main_editdishes_text {
-        width: 60%;
-    }
-
-    img#main_editdishes_img {
+    .dish_img {
         @include size(45px, 60px);
     }
 
-    img#main_edit_edit_btn_img {
+    .edit_btn>img {
         @include size(19px, 18px);
     }
 
-    img#main_edit_delete_btn_img {
+    .delete_btn>img {
         @include size(19px, 15px);
     }
 }
 
 @media screen and (max-width: 400px) {
-    img#main_editdishes_img {
+    .dish_img {
         display: none;
     }
 }
 
 @media screen and (max-width: 330px) {
-    input#adminmenu_dish_name {
+    .dish_name_input,
+    .dish_description_input {
         width: $input-small2-width;
     }
 
-    input#adminmenu_dish_description {
-        width: $input-small2-width;
-    }
-
-    div#add_dish_2>textarea {
+    .dish_form_info>textarea {
         height: 480px;
     }
 }

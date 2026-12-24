@@ -2,7 +2,7 @@
 // MIXINS
 //
 
-// Flex helpers (only the ones actually used across the app are kept)
+// Flex helpers
 @mixin flex-column {
     display: flex;
     flex-direction: column;
@@ -100,11 +100,6 @@
 @mixin size($height, $width: $height) {
     height: $height;
     width: $width;
-}
-
-// Transition
-@mixin transition-default($delay: 0s) {
-    transition: visibility 0s linear $delay, opacity 0.25s ease, transform 0.25s ease;
 }
 
 //

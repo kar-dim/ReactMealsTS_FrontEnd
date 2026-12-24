@@ -5,7 +5,7 @@ interface IErrorPageProps {
   errorText?: string,
   errorDescription?: string
 }
-//error page if the user navigated to non-existent path
+// Shown when a page doesn't exist, or when something breaks
 const RouteErrorPage = ({ title = 'Error', errorText = 'Some unexpected error occured', errorDescription = 'Please try again later' }: IErrorPageProps) => {
   return (
     <div id={RouteErrorStyles.error_page}>

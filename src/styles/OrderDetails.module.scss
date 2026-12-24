@@ -20,8 +20,17 @@ ul.order_details_ul {
     padding: 0;
 }
 
+h2.order_id {
+    text-align: center;
+}
+
+button.more_button {
+    @include custom-button-global();
+    margin: 10px 0px;
+}
+
 div.order_details {
-    @include flex-row-between-center()
+    @include flex-row-between-center();
 }
 
 div.order_food_details {
@@ -34,17 +43,17 @@ div.order_food_details_total {
     @include flex-justify-center();
 }
 
-span#order_food_details_total_span {
+div.order_food_details_total>span {
     font-size: $font-xl;
     font-weight: $semi-bold;
 }
 
-span#food_value {
+span.food_value {
     margin-right: 10px;
     font-weight: $semi-bold;
 }
 
-div#order_food_detail {
+div.order_food_detail {
     @include flex-row-between();
     margin-bottom: 20px;
 }
@@ -66,7 +75,7 @@ div.food_counter_box {
 }
 
 @media screen and (max-width: 560px) {
-    h2#order_id {
+    h2.order_id {
         font-size: $font-xl;
         margin-bottom: 20px;
     }
@@ -86,7 +95,7 @@ div.food_counter_box {
 }
 
 @media screen and (max-width: 440px) {
-    h2#order_id {
+    h2.order_id {
         font-size: $font-lg;
         margin-bottom: 18px;
     }

@@ -5,10 +5,6 @@
     inset: 0;
     @include size(100%);
     background-color: $color-semi-transparent;
-    opacity: 0;
-    visibility: hidden;
-    transform: scale(1.1);
-    @include transition-default(0.25s);
     z-index: 2;
 }
 
@@ -22,6 +18,7 @@
     border-radius: 0.5rem;
     overflow-y: auto;
     max-height: 70vh;
+    outline: none; // we focus it from the code, it doesn't need a border
 }
 
 .cart_modal_close_button {
@@ -40,13 +37,6 @@
     &:hover {
         background-color: $color-dark-white;
     }
-}
-
-.cart_show_modal {
-    opacity: 1;
-    visibility: visible;
-    transform: scale(1.0);
-    @include transition-default();
 }
 
 @media screen and (max-width: 830px) {

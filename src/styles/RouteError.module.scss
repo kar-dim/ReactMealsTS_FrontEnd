@@ -13,12 +13,3 @@
 #error_page_content {
     @include flex-column-align-center();
 }
-
-p,
-h1 {
-    margin: 5px 0px 15px;
-}
-
-p {
-    font-size: $font-lg;
-}

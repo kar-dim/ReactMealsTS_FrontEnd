@@ -91,7 +91,9 @@ span#header_user_name {
         margin-right: 8px;
     }
 
-    button.custom_button {
+    .custom_button {
+        display: inline-block;
+        white-space: nowrap;
         margin-left: 5px;
         font-size: $font-sm;
         padding: 7px 17px;
@@ -124,7 +126,7 @@ span#header_user_name {
         margin-right: 0px;
     }
 
-    button.custom_button {
+    .custom_button {
         margin-left: 5px;
         font-size: $font-xs;
         padding: 5px 15px;
