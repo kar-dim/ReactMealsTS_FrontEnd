@@ -2,28 +2,27 @@ import { IDish } from '../interfaces/DishInterfaces';
 import CartDetailsStyle from '../styles/CartDetails.module.scss';
 import { useCartContext } from '../contexts/cart-context';
 import { toastShow } from '../other/ToastUtils';
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useAuth0 } from '@auth0/auth0-react';
 import { ApiRoutes } from '../other/PublicSettings';
-import { post } from '../other/utils';
+import { getDishes, HttpError, post } from '../other/utils';
 
 interface CartItemCounter extends IDish {
     count: number;
-};
+}
 
 interface IOrderItem {
-    dishid: number,
-    dish_counter: number
-};
+    dishid: number;
+    dish_counter: number;
+}
 
 interface IOrderData {
-    userId: string | null,
-    order: IOrderItem[]
-};
+    order: IOrderItem[];
+}
 
 interface ICartDetails {
     closeModal(): void;
-};
+}
 
 // Returns a frequency list of cart items grouped by dishId
 const getCartItemsWithCounts = (items: IDish[]): CartItemCounter[] => {
@@ -38,20 +37,52 @@ const getCartItemsWithCounts = (items: IDish[]): CartItemCounter[] => {
 };
 
 const CartDetails = ({ closeModal }: ICartDetails) => {
-
-    const { user, getAccessTokenSilently } = useAuth0();
+    const { getAccessTokenSilently } = useAuth0();
     const [showOrderButton, setShowOrderButton] = useState<boolean>(true);
-    const { cartItems, addCartItem, removeCartItem, clearCartItems } = useCartContext();
-    const cartItemsCountered = getCartItemsWithCounts(cartItems);
+    const [isCheckingMenu, setIsCheckingMenu] = useState<boolean>(true);
+    const [menuError, setMenuError] = useState<boolean>(false);
+    const { cartItems, addCartItem, removeCartItem, syncCartItems, clearCartItems } = useCartContext();
+    const initialCart = useRef(cartItems);
+
+    const cartItemsCountered = useMemo(() => getCartItemsWithCounts(cartItems), [cartItems]);
+    const calculatedTotalAmount = useMemo(
+        () => cartItems.reduce((sum, item) => sum + item.price, 0).toFixed(2),
+        [cartItems]
+    );
+
+    useEffect(() => {
+        let active = true;
+        getDishes({ cache: 'no-store' })
+            .then(dishes => {
+                if (!active) return;
+                const currentDishes = new Map(dishes.map(dish => [dish.dishId, dish]));
+                const changed = initialCart.current.some(item => {
+                    const current = currentDishes.get(item.dishId);
+                    return !current || current.price !== item.price || current.dish_name !== item.dish_name;
+                });
+                syncCartItems(dishes);
+                if (changed)
+                    toastShow('Your cart was updated to the current menu.', 'I');
+            })
+            .catch(error => {
+                if (!active) return;
+                console.error(error);
+                setMenuError(true);
+                toastShow('Could not verify current menu prices.', 'E');
+            })
+            .finally(() => {
+                if (active) setIsCheckingMenu(false);
+            });
+        return () => { active = false; };
+    }, [syncCartItems]);
 
     //order food (POST request)
     const order = async () => {
         const orderData: IOrderData = {
-            userId: user?.sub ?? null,
             order: cartItemsCountered.map(c => ({ dishid: c.dishId, dish_counter: c.count }))
         };
         //if empty card don't send request! Also close the modal
-        if (orderData.order.length == 0) {
+        if (orderData.order.length === 0) {
             toastShow('Empty cart!', 'E');
             closeModal();
             return;
@@ -64,20 +95,21 @@ const CartDetails = ({ closeModal }: ICartDetails) => {
             clearCartItems();
             closeModal();
         } catch (error) {
-            toastShow('Could not order!', 'E');
+            toastShow(error instanceof HttpError && error.status === 400
+                ? 'Order rejected. Please review your cart and try again.'
+                : 'Could not order!', 'E');
             console.error(error);
         } finally {
             setShowOrderButton(true);
         }
     };
-    const calculatedTotalAmount = cartItems.reduce((sum, item) => sum + item.price, 0).toFixed(2);
 
     return (
         <div>
             <ul className={CartDetailsStyle.cart_details_ul}>
                 {
-                    cartItemsCountered.map((cartItemC: CartItemCounter) => {
-                        return (<li key={cartItemC.dishId}>
+                    cartItemsCountered.map((cartItemC: CartItemCounter) => (
+                        <li key={cartItemC.dishId}>
                             <div className={CartDetailsStyle.cart_details_item}>
                                 <p>{cartItemC.dish_name}</p>
                                 <div className={CartDetailsStyle.cart_details_price}>
@@ -88,14 +120,14 @@ const CartDetails = ({ closeModal }: ICartDetails) => {
                                         </div>
                                     </div>
                                     <div className={CartDetailsStyle.cart_details_price_right}>
-                                        <button onClick={() => removeCartItem(cartItemC)} className={CartDetailsStyle.cart_details_minus}>-</button>
-                                        <button onClick={() => addCartItem(cartItemC)} className={CartDetailsStyle.cart_details_plus}>+</button>
+                                        <button disabled={isCheckingMenu || menuError} onClick={() => removeCartItem(cartItemC)} className={CartDetailsStyle.cart_details_minus}>-</button>
+                                        <button disabled={isCheckingMenu || menuError} onClick={() => addCartItem(cartItemC)} className={CartDetailsStyle.cart_details_plus}>+</button>
                                     </div>
                                 </div>
-                                <hr></hr>
+                                <hr />
                             </div>
-                        </li>);
-                    })
+                        </li>
+                    ))
                 }
             </ul>
 
@@ -103,9 +135,11 @@ const CartDetails = ({ closeModal }: ICartDetails) => {
                 <h2>Total Amount</h2>
                 <div className={CartDetailsStyle.cart_details_main_right}>
                     <h2>$ {calculatedTotalAmount}</h2>
+                    {isCheckingMenu && <p>Checking current menu prices...</p>}
+                    {menuError && <p>Close and reopen your cart to retry.</p>}
                     <div className={CartDetailsStyle.cart_details_main_right_buttons}>
                         <button onClick={closeModal} className={CartDetailsStyle.cart_details_button_close}>Close</button>
-                        <button disabled={!showOrderButton} onClick={(() => order())} className={CartDetailsStyle.cart_details_button_order}>Order</button>
+                        <button disabled={!showOrderButton || isCheckingMenu || menuError || cartItems.length === 0} onClick={() => void order()} className={CartDetailsStyle.cart_details_button_order}>Order</button>
                     </div>
                 </div>
             </div>

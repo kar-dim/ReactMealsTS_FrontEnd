@@ -7,10 +7,13 @@ export interface IUser {
 }
 
 //helper converter functions
-export const createUserFromForm = (form: HTMLFormElement, userId: string): IUser => ({
-    user_id: userId,
-    name: (form.elements.namedItem('name') as HTMLInputElement).value,
-    lastName: (form.elements.namedItem('lastname') as HTMLInputElement).value,
-    email: (form.elements.namedItem('email') as HTMLInputElement).value,
-    address: (form.elements.namedItem('address') as HTMLInputElement).value,
-});
+export const createUserFromForm = (form: HTMLFormElement, userId: string): IUser => {
+    const formData = new FormData(form);
+    return {
+        user_id: userId,
+        name: String(formData.get('name') ?? '').trim(),
+        lastName: String(formData.get('lastname') ?? '').trim(),
+        email: String(formData.get('email') ?? '').trim(),
+        address: String(formData.get('address') ?? '').trim(),
+    };
+};

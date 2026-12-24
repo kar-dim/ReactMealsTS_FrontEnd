@@ -1,10 +1,17 @@
+const getRequiredEnv = (key: string): string => {
+    const value = import.meta.env[key];
+    if (!value || typeof value !== 'string' || value.trim() === '') {
+        throw new Error(`[Configuration Error] Missing required environment variable: "${key}". You must configure it in your .env file.`);
+    }
+    return value.trim();
+};
+
 export const Settings = {
-    auth0_domain: "dev-f0vakdckhtwh0dl8.us.auth0.com",
-    auth0_clientId: "lUYQ4bVv26qAc2y7fK1jw9zXenl9sw5a",
-    auth0_audience: "https://jimmys/api",
-    frontend_url: import.meta.env.VITE_FRONTEND_URL,
-    //backend_url: "http://localhost:5179",
-    backend_url: "https://solely-useful-grouse.ngrok-free.app"
+    auth0_domain: getRequiredEnv('VITE_AUTH0_DOMAIN'),
+    auth0_clientId: getRequiredEnv('VITE_AUTH0_CLIENT_ID'),
+    auth0_audience: getRequiredEnv('VITE_AUTH0_AUDIENCE'),
+    frontend_url: getRequiredEnv('VITE_FRONTEND_URL'),
+    backend_url: getRequiredEnv('VITE_BACKEND_URL'),
 };
 
 export const ApiRoutes = {
@@ -17,8 +24,8 @@ export const ApiRoutes = {
     UpdateUser: "api/Users/UpdateUser",
     DeleteDish: "api/Dishes/DeleteDish",
     DeleteUser: "api/Users/DeleteUser"
-}
+};
 
 export const OtherRoutes = {
     dishImages: "dishimages"
-}
+};

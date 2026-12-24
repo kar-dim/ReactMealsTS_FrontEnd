@@ -5,6 +5,7 @@ interface contextType {
   cartItems: IDish[],
   addCartItem(item: IDish): void,
   removeCartItem(item: IDish): void,
+  syncCartItems(dishes: IDish[]): void,
   clearCartItems(): void
 };
 
@@ -13,6 +14,7 @@ export const CartContext = createContext<contextType>({
   cartItems: [],
   addCartItem() { },
   removeCartItem() { },
+  syncCartItems() { },
   clearCartItems() { }
 }
 );

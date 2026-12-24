@@ -5,7 +5,7 @@ const DishExtendedInfo = ({ dish_description, dish_extended_info, dish_name, ima
     return (
         <div id={style.main_div}>
             <div id={style.header}>
-                {imageUrl && <img id={style.food_pic} src={imageUrl}></img>}
+                {imageUrl && <img id={style.food_pic} src={imageUrl} alt={dish_name} loading="lazy" />}
                 <div id={style.name_and_short_description}>
                     <h1>{dish_name}</h1>
                     <h2>{dish_description}</h2>

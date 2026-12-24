@@ -2,9 +2,11 @@
 import { toast, ToastOptions } from 'react-toastify';
 import "react-toastify/dist/ReactToastify.css";
 
+export type ToastType = 'E' | 'W' | 'I' | 'S';
+
 type ToastFn = (message: string, options?: ToastOptions) => void;
 
-const toastTypeMap: Record<string, ToastFn> = {
+const toastTypeMap: Record<ToastType, ToastFn> = {
     E: toast.error,
     W: toast.warn,
     I: toast.info,
@@ -23,10 +25,8 @@ const defaultToastOptions: ToastOptions = {
 };
 
 // Show the toast based on its type (Error, Warn, Info, Success)
-export const toastShow = (message: string, type: string) => {
-    if (!type)
-        return;
-    const toastMethod = toastTypeMap[type.toUpperCase()];
+export const toastShow = (message: string, type: ToastType) => {
+    const toastMethod = toastTypeMap[type];
     if (toastMethod)
         toastMethod(message, defaultToastOptions);
 };

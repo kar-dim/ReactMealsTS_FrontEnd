@@ -31,7 +31,7 @@ const AddEditDishForm = ({ preFilledValues, addOrEditDish, addOrEditDishImageHan
                         </div>
                         <div id={adminStyle.add_dish_1_price}>
                             <label id={adminStyle.adminmenu_dish_price_label} htmlFor={adminStyle.adminmenu_dish_price}>Dish Price:</label><span>{spacing}</span>
-                            <input required type="number" id={adminStyle.adminmenu_dish_price} defaultValue={preFilledValues == null ? 0.01 : preFilledValues.price} placeholder="0.00" name="dish_price" min="0" step="0.01" pattern="^\d+\.\d{2}$"></input>
+                            <input required type="number" id={adminStyle.adminmenu_dish_price} defaultValue={preFilledValues == null ? 0.01 : preFilledValues.price} placeholder="0.00" name="dish_price" min="0.01" max="256" step="0.01"></input>
                         </div>
                     </div>
 
@@ -42,7 +42,7 @@ const AddEditDishForm = ({ preFilledValues, addOrEditDish, addOrEditDishImageHan
 
                     <div id={adminStyle.add_dish_3}>
                         <label id={adminStyle.adminmenu_imageFile_label} htmlFor={adminStyle.adminmenu_imageFile}>Dish Image:</label>
-                        <input type="file" required id={adminStyle.adminmenu_imageFile} name="imageFile" onChange={(e) => addOrEditDishImageHandler(e, isUsedForAdd)} accept="image/*"></input>
+                        <input type="file" required={isUsedForAdd} id={adminStyle.adminmenu_imageFile} name="imageFile" onChange={(e) => addOrEditDishImageHandler(e, isUsedForAdd)} accept="image/jpeg,image/png,image/gif,image/bmp"></input>
                     </div>
                     <div id={adminStyle.add_dish_4}>
                         <button type="submit" disabled={disabled} className={adminStyle.custom_button}>{isUsedForAdd ? "Add Dish" : "Edit Dish"}</button>

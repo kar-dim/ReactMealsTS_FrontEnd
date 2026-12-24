@@ -43,14 +43,15 @@ export const createDishToPut = (dish: IDish, imageBase64: string | null = null):
 });
 
 const getDishBaseFromForm = (form: HTMLFormElement, imageBase64: string | null): IDishToAdd => {
+    const formData = new FormData(form);
     return {
-        dish_name: (form.elements.namedItem('dish_name') as HTMLInputElement).value,
-        price: parseFloat((form.elements.namedItem('dish_price') as HTMLInputElement).value),
-        dish_description: (form.elements.namedItem('dish_description') as HTMLInputElement).value,
-        dish_extended_info: (form.elements.namedItem('dish_extended_description') as HTMLInputElement).value,
+        dish_name: String(formData.get('dish_name') ?? '').trim(),
+        price: parseFloat(String(formData.get('dish_price') ?? '0')) || 0,
+        dish_description: String(formData.get('dish_description') ?? '').trim(),
+        dish_extended_info: String(formData.get('dish_extended_description') ?? '').trim(),
         dish_image_base64: imageBase64
     };
-}
+};
 
 export const createDishToAddFromForm = (form: HTMLFormElement, imageBase64: string | null): IDishToAdd =>
     getDishBaseFromForm(form, imageBase64);

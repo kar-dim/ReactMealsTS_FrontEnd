@@ -1,7 +1,12 @@
 @use './global' as *;
 
-div.cart_button {
+.cart_button {
    display: flex;
+   align-items: center;
+   border: none;
+   outline: none;
+   font-family: inherit;
+   font-size: inherit;
    margin-right: 40px;
    background-color: $color-cart-button;
    padding: 10px 10px 10px 20px;
@@ -38,7 +43,7 @@ p#cart_p {
 }
 
 @media (max-width: 1100px) {
-   div.cart_button {
+   .cart_button {
       margin-right: 2vw;
       padding: 8px 0px 8px 4px;
       border-radius: 20px;
@@ -70,7 +75,7 @@ p#cart_p {
 }
 
 @media (max-width: 590px) {
-   div.cart_button {
+   .cart_button {
       margin-right: 2vw;
       padding: 8px 0px 8px 4px;
       border-radius: 20px;

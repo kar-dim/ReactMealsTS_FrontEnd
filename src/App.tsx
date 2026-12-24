@@ -7,20 +7,44 @@ import "react-toastify/dist/ReactToastify.css";
 import { useAuth0 } from "@auth0/auth0-react";
 import Auth0LoadingPage from "./components/Auth0LoadingPage";
 import RouteErrorPage from './other/RouteError';
-import axios from "axios";
+import { useAuthInfo } from './other/useAuthInfo';
 
 const Home = lazy(() => import('./components/Home'));
 const About = lazy(() => import('./components/About'));
 const AdminMenu = lazy(() => import('./components/AdminMenu'));
 
-axios.defaults.timeout = 7000;
-axios.defaults.headers.common['ngrok-skip-browser-warning'] = true;
+const AdminRoute = () => {
+  const { isAuthenticated, isLoading, isAdmin } = useAuthInfo();
+
+  if (isLoading)
+    return <Auth0LoadingPage />;
+  if (!isAuthenticated || !isAdmin)
+    return <RouteErrorPage title="Access denied" errorText="Admin access is required." />;
+  return <AdminMenu />;
+};
 
 const compareDishFn = (a: IDish, b: IDish) => a.dishId - b.dishId;
+
+const loadCart = (): IDish[] => {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem('cartItems') ?? '[]');
+    if (!Array.isArray(value))
+      return [];
+    return value.filter((item): item is IDish =>
+      item !== null && typeof item === 'object' &&
+      Number.isInteger(item.dishId) &&
+      typeof item.dish_name === 'string' &&
+      typeof item.price === 'number' && Number.isFinite(item.price) && item.price >= 0
+    );
+  } catch {
+    return [];
+  }
+};
 
 type CartAction =
   | { type: 'add'; dish: IDish }
   | { type: 'remove'; dish: IDish }
+  | { type: 'sync'; dishes: IDish[] }
   | { type: 'clear' };
 
 const cartReducer = (state: IDish[], action: CartAction): IDish[] => {
@@ -35,6 +59,13 @@ const cartReducer = (state: IDish[], action: CartAction): IDish[] => {
       next.splice(index, 1);
       return next;
     }
+    case 'sync': {
+      const currentDishes = new Map(action.dishes.map(dish => [dish.dishId, dish]));
+      return state.flatMap(item => {
+        const currentDish = currentDishes.get(item.dishId);
+        return currentDish ? [currentDish] : [];
+      });
+    }
     case 'clear':
       return state.length === 0 ? state : [];
   }
@@ -43,18 +74,21 @@ const cartReducer = (state: IDish[], action: CartAction): IDish[] => {
 const App = () => {
   const { isLoading } = useAuth0();
   //initial state read from localStorage once (lazy initializer)
-  const [cartItems, dispatch] = useReducer(cartReducer, undefined, () =>
-    JSON.parse(localStorage.getItem('cartItems') ?? '[]') as IDish[]
-  );
+  const [cartItems, dispatch] = useReducer(cartReducer, undefined, loadCart);
 
   //keep localStorage in sync with the cart state
   useEffect(() => {
-    localStorage.setItem('cartItems', JSON.stringify(cartItems));
+    try {
+      localStorage.setItem('cartItems', JSON.stringify(cartItems));
+    } catch {
+      // Storage may be disabled or full. The in-memory cart still works.
+    }
   }, [cartItems]);
 
   //stable action identities so consumers can safely list them in effect dependency arrays without re-running on every cart change
   const addCartItem = useCallback((dish: IDish) => dispatch({ type: 'add', dish }), []);
   const removeCartItem = useCallback((dish: IDish) => dispatch({ type: 'remove', dish }), []);
+  const syncCartItems = useCallback((dishes: IDish[]) => dispatch({ type: 'sync', dishes }), []);
   const clearCartItems = useCallback(() => dispatch({ type: 'clear' }), []);
 
   //memoized! so consumers only re render when the cart actually changes
@@ -62,8 +96,9 @@ const App = () => {
     cartItems,
     addCartItem,
     removeCartItem,
+    syncCartItems,
     clearCartItems,
-  }), [cartItems, addCartItem, removeCartItem, clearCartItems]);
+  }), [cartItems, addCartItem, removeCartItem, syncCartItems, clearCartItems]);
 
   if (isLoading)
     return (<Auth0LoadingPage />);
@@ -75,7 +110,7 @@ const App = () => {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="about" element={<About />} />
-          <Route path="admin" element={<AdminMenu />} />
+          <Route path="admin" element={<AdminRoute />} />
           <Route path="*" element={<RouteErrorPage errorText="PAGE NOT FOUND" errorDescription="The page you requested could not be found." />} />
         </Routes>
       </Suspense>

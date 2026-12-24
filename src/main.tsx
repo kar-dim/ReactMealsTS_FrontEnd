@@ -12,7 +12,7 @@ ReactDOM.createRoot(document.getElementById("root") as Element).render(
       clientId={Settings.auth0_clientId}
       useRefreshTokens={true}
       useRefreshTokensFallback={true}
-      cacheLocation="localstorage"
+      cacheLocation="memory"
       authorizationParams={{
         redirect_uri: `${Settings.frontend_url}/`,
         audience: Settings.auth0_audience

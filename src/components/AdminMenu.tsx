@@ -1,6 +1,5 @@
 import adminStyle from '../styles/AdminMenu.module.scss';
 import Header from './Header';
-import axios from 'axios';
 import { Tab, Tabs, TabList, TabPanel } from 'react-tabs';
 import 'react-tabs/style/react-tabs.css';
 import { toastShow } from '../other/ToastUtils';
@@ -16,9 +15,9 @@ import DishLoadingImage from '../media/dish_loading_skeleton.png';
 import Modal from './Modal';
 import AddEditDishForm from './AddEditDishForm';
 import EditUserForm from './EditUserForm';
-import { get, post, put, del, getDishImageUrl, getDishes } from '../other/utils';
+import { get, post, put, del, getDishImageUrl, getDishes, HttpError } from '../other/utils';
 
-const MAX_IMG_SIZE = 3000000;
+const MAX_IMG_SIZE = 5_000_000;
 
 const AdminMenu = () => {
     const { getAccessTokenSilently } = useAuth0();
@@ -28,6 +27,8 @@ const AdminMenu = () => {
     const [dishImages, setDishImages] = useState<Record<number, string>>({});
     const [addDishImageBase64, setAddDishImageBase64] = useState<string | null>(null);
     const [editDishImageBase64, setEditDishImageBase64] = useState<string | null>(null);
+    const [addDishImageDataUrl, setAddDishImageDataUrl] = useState<string | null>(null);
+    const [editDishImageDataUrl, setEditDishImageDataUrl] = useState<string | null>(null);
     const [dishToEdit, setDishToEdit] = useState<IDishToPut | null>(null);
     const [userToEdit, setUserToEdit] = useState<IUser | null>(null);
     const [dishDeleteConfirm, setDishDeleteConfirm] = useState<number>(-1); //-1 disable confirm, other value = dish id
@@ -36,16 +37,17 @@ const AdminMenu = () => {
 
     //retrieve all the dishes (and their images, fetched together)
     const fetchDishes = useCallback(async () => {
-        const dishes = await getDishes();
-        if (!dishes.length) {
+        try {
+            const dishes = await getDishes();
+            setAvailableDishes(dishes.map(dish => createDishToPut(dish)));
+            const images = await Promise.all(
+                dishes.map(async dish => [dish.dishId, dish.dish_url ? await getDishImageUrl(dish.dish_url).catch(() => '') : ''] as const)
+            );
+            setDishImages(prev => ({ ...prev, ...Object.fromEntries(images) }));
+        } catch (error) {
+            console.error(error);
             toastShow('Could not fetch dishes', 'E');
-            return;
         }
-        setAvailableDishes(prev => [...prev, ...dishes.map(dish => createDishToPut(dish))]);
-        const images = await Promise.all(
-            dishes.map(async dish => [dish.dishId, dish.dish_url ? await getDishImageUrl(dish.dish_url) : ""] as const)
-        );
-        setDishImages(prev => ({ ...prev, ...Object.fromEntries(images) }));
     }, []);
 
     //retrieve all the users
@@ -72,17 +74,22 @@ const AdminMenu = () => {
         itemToSend: T,
         getId: (item: T) => string | number,
         setItems: Dispatch<SetStateAction<T[]>>,
-        setItemToEdit: Dispatch<SetStateAction<T | null>>
-    ): Promise<void> {
+        setItemToEdit: Dispatch<SetStateAction<T | null>>,
+        itemToKeep: T = itemToSend
+    ): Promise<boolean> {
         setIsBusy(true);
         try {
             await put<T, unknown>(apiRoute, itemToSend, await getAccessTokenSilently());
             toastShow('Item update success', "S");
-            setItems(prev => prev.map(item => getId(item) === getId(itemToSend) ? itemToSend : item));
+            setItems(prev => prev.map(item => getId(item) === getId(itemToSend) ? itemToKeep : item));
             setItemToEdit(null);
+            return true;
         } catch (error) {
-            toastShow('Error in updating the item. Check console log', "E");
+            toastShow(error instanceof HttpError && error.status === 409 && apiRoute === ApiRoutes.UpdateDish
+                ? 'A dish with that name already exists.'
+                : 'Error in updating the item. Check console log', 'E');
             console.error(error);
+            return false;
         } finally {
             setIsBusy(false);
         }
@@ -97,18 +104,20 @@ const AdminMenu = () => {
     ): Promise<void> {
         setIsBusy(true);
         try {
-            await del<unknown>(`${apiRoute}/${idToDelete}`, await getAccessTokenSilently());
+            await del<unknown>(`${apiRoute}/${encodeURIComponent(idToDelete)}`, await getAccessTokenSilently());
             toastShow('Item delete success', 'S');
             setItems(prev => prev.filter(item => getId(item) !== idToDelete));
         } catch (error) {
             console.error(error);
-            if (axios.isAxiosError(error) && error.response) {
-                const { status, data, headers } = error.response;
-                console.error('Axios error:', data, status, headers);
+            if (error instanceof HttpError) {
                 //if status is HTTP NOT FOUND, then delete from the UI the item, it does not exist on the backend
-                if (status === 404) {
+                if (error.status === 404) {
                     setItems(prev => prev.filter(item => getId(item) !== idToDelete));
                     toastShow('Item not found in db', 'I');
+                    return;
+                }
+                if (error.status === 409 && apiRoute === ApiRoutes.DeleteDish) {
+                    toastShow('This dish belongs to an existing order and cannot be deleted.', 'W');
                     return;
                 }
             }
@@ -121,21 +130,28 @@ const AdminMenu = () => {
     //when the user clicks ADD DISH
     const addDish = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
+        const form = event.currentTarget;
         if (addDishImageBase64 === null) {
             toastShow("A valid image is required", "E");
             return;
         }
-        const dishToSend = createDishToAddFromForm(event.target as HTMLFormElement, addDishImageBase64);
+        const dishToSend = createDishToAddFromForm(form, addDishImageBase64);
         //send http POST request
         try {
             setIsBusy(true);
             const newDishId = await post<IDishToAdd, number>(ApiRoutes.AddDish, dishToSend, await getAccessTokenSilently());
             toastShow('The Dish was successfully added to the database, with ID: ' + newDishId, 'S');
             //append to the local dishes and reuse the already-uploaded image for the thumbnail
-            setAvailableDishes(prev => [...prev, createDishToPutFromAdd(dishToSend, newDishId)]);
-            setDishImages(prev => ({ ...prev, [newDishId]: `data:image/*;base64,${addDishImageBase64}` }));
+            setAvailableDishes(prev => [...prev, createDishToPutFromAdd({ ...dishToSend, dish_image_base64: null }, newDishId)]);
+            if (addDishImageDataUrl)
+                setDishImages(prev => ({ ...prev, [newDishId]: addDishImageDataUrl }));
+            form.reset();
+            setAddDishImageBase64(null);
+            setAddDishImageDataUrl(null);
         } catch (error) {
-            toastShow('Error in adding the dish. Check console log', 'E');
+            toastShow(error instanceof HttpError && error.status === 409
+                ? 'A dish with that name already exists.'
+                : 'Error in adding the dish. Check console log', 'E');
             console.error(error);
         } finally {
             setIsBusy(false);
@@ -145,14 +161,18 @@ const AdminMenu = () => {
     //when the user clicks EDIT DISH
     const editDish = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
-        if (editDishImageBase64 === null) {
-            toastShow("A valid image is required", "E");
-            return;
-        }
+
+
+
+
         const dishToPut = createDishToPutFromForm(event.target as HTMLFormElement, editDishImageBase64, dishToEdit!.dishId);
-        await editItem(ApiRoutes.UpdateDish, dishToPut, dish => dish.dishId, setAvailableDishes, setDishToEdit);
-        //reuse the freshly uploaded image for the thumbnail
-        setDishImages(prev => ({ ...prev, [dishToPut.dishId]: `data:image/*;base64,${editDishImageBase64}` }));
+        if (await editItem(ApiRoutes.UpdateDish, dishToPut, dish => dish.dishId, setAvailableDishes, setDishToEdit, { ...dishToPut, dish_image_base64: null })) {
+            // Reuse the freshly uploaded image only after the server accepts the edit.
+            if (editDishImageDataUrl)
+                setDishImages(prev => ({ ...prev, [dishToPut.dishId]: editDishImageDataUrl }));
+            setEditDishImageBase64(null);
+            setEditDishImageDataUrl(null);
+        }
     };
 
     //when the user clicks EDIT USER
@@ -174,11 +194,13 @@ const AdminMenu = () => {
     const checkImage = (event: React.ChangeEvent<HTMLInputElement>, isAdd: boolean) => {
         const file = event.target.files?.[0];
         const setImage = isAdd ? setAddDishImageBase64 : setEditDishImageBase64;
+        const setDataUrl = isAdd ? setAddDishImageDataUrl : setEditDishImageDataUrl;
         if (!file)
             return;
-        if (file.size > MAX_IMG_SIZE) {
+        if (!['image/jpeg', 'image/png', 'image/gif', 'image/bmp'].includes(file.type) || file.size > MAX_IMG_SIZE) {
             toastShow("File is invalid or size is too big", "E");
             setImage(null);
+            setDataUrl(null);
             return;
         }
         const reader = new FileReader();
@@ -187,19 +209,32 @@ const AdminMenu = () => {
             if (typeof result !== "string" || !result.includes(",")) {
                 toastShow("Could not upload the file", "E");
                 setImage(null);
+                setDataUrl(null);
                 return;
             }
             const base64str = result.split(",")[1];
             setImage(base64str);
+            setDataUrl(result);
+        };
+        reader.onerror = () => {
+            toastShow("Could not upload the file", "E");
+            setImage(null);
+            setDataUrl(null);
         };
         reader.readAsDataURL(file);
+    };
+
+    const closeDishEdit = () => {
+        setDishToEdit(null);
+        setEditDishImageBase64(null);
+        setEditDishImageDataUrl(null);
     };
 
     return (
         <>
             <Header />
             {dishToEdit &&
-                <Modal desiredWidth={"fit-content"} showModal={dishToEdit !== null} closeModal={() => setDishToEdit(null)}>
+                <Modal desiredWidth={"fit-content"} showModal={dishToEdit !== null} closeModal={closeDishEdit}>
                     <AddEditDishForm preFilledValues={{ dish_name: dishToEdit.dish_name, price: dishToEdit.price, dish_description: dishToEdit.dish_description, dish_extended_description: dishToEdit.dish_extended_info }} disabled={isBusy} addOrEditDish={editDish} addOrEditDishImageHandler={checkImage} isUsedForAdd={false} />
                 </Modal>
             }
@@ -247,7 +282,7 @@ const AdminMenu = () => {
                                 {availableDishes.length == 0 &&
                                     <div className={adminStyle.main_edit_error}>
                                         <h1>No Dishes found</h1>
-                                        <img src={NoDishesPic}></img>
+                                        <img src={NoDishesPic} alt="No dishes found" />
                                     </div>
                                 }
                                 {availableDishes.length > 0 &&
@@ -256,15 +291,15 @@ const AdminMenu = () => {
                                             {availableDishes.map((dish) => {
                                                 return (
                                                     <li key={dish.dishId} className={adminStyle.main_editdishes_li}>
-                                                        <img id={adminStyle.main_editdishes_img} src={dishImages[dish.dishId] || DishLoadingImage}></img>
+                                                        <img id={adminStyle.main_editdishes_img} src={dishImages[dish.dishId] || DishLoadingImage} alt={dish.dish_name}></img>
                                                         <div id={adminStyle.main_editdishes_text}>
                                                             <span id={adminStyle.main_editdishes_text_name}>{dish.dish_name}</span>
                                                             <span id={adminStyle.main_editdishes_text_price}>Price: {dish.price}$</span>
                                                             <span id={adminStyle.main_editdishes_text_description}>{dish.dish_description}</span>
                                                         </div>
                                                         <div>
-                                                            <button disabled={isBusy} onClick={() => { setDishToEdit(dish) }} id={adminStyle.main_edit_edit_btn}><img id={adminStyle.main_edit_edit_btn_img} src={IconEdit}></img></button>
-                                                            <button disabled={isBusy} onClick={() => setDishDeleteConfirm(dish.dishId)} id={adminStyle.main_edit_delete_btn}><img id={adminStyle.main_edit_delete_btn_img} src={IconDelete}></img></button>
+                                                            <button disabled={isBusy} onClick={() => { setDishToEdit(dish) }} id={adminStyle.main_edit_edit_btn} aria-label={`Edit ${dish.dish_name}`}><img id={adminStyle.main_edit_edit_btn_img} src={IconEdit} alt="Edit icon"></img></button>
+                                                            <button disabled={isBusy} onClick={() => setDishDeleteConfirm(dish.dishId)} id={adminStyle.main_edit_delete_btn} aria-label={`Delete ${dish.dish_name}`}><img id={adminStyle.main_edit_delete_btn_img} src={IconDelete} alt="Delete icon"></img></button>
                                                         </div>
                                                     </li>
                                                 )
@@ -280,7 +315,7 @@ const AdminMenu = () => {
                                 {availableUsers.length == 0 &&
                                     <div className={adminStyle.main_edit_error}>
                                         <h1>No Users found</h1>
-                                        <img src={NoDishesPic}></img>
+                                        <img src={NoDishesPic} alt="No users found" />
                                     </div>
                                 }
                                 {availableUsers.length > 0 &&
@@ -296,8 +331,8 @@ const AdminMenu = () => {
                                                             <span id={adminStyle.main_editusers_text_address}>Location: {user.address}</span>
                                                         </div>
                                                         <div>
-                                                            <button disabled={isBusy} onClick={() => { setUserToEdit(user) }} id={adminStyle.main_edit_edit_btn}><img id={adminStyle.main_edit_edit_btn_img} src={IconEdit}></img></button>
-                                                            <button disabled={isBusy} onClick={() => setUserDeleteConfirm(user.user_id)} id={adminStyle.main_edit_delete_btn}><img id={adminStyle.main_edit_delete_btn_img} src={IconDelete}></img></button>
+                                                            <button disabled={isBusy} onClick={() => { setUserToEdit(user) }} id={adminStyle.main_edit_edit_btn} aria-label={`Edit user ${user.name}`}><img id={adminStyle.main_edit_edit_btn_img} src={IconEdit} alt="Edit icon"></img></button>
+                                                            <button disabled={isBusy} onClick={() => setUserDeleteConfirm(user.user_id)} id={adminStyle.main_edit_delete_btn} aria-label={`Delete user ${user.name}`}><img id={adminStyle.main_edit_delete_btn_img} src={IconDelete} alt="Delete icon"></img></button>
                                                         </div>
                                                     </li>
                                                 )
